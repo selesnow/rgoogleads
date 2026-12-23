@@ -139,3 +139,29 @@ gads_make_request <- function(
   return(out)
 
 }
+
+# safely parse character dates without failing on non-date strings
+gads_try_as_date <- function(x) {
+  tryCatch(as.Date(x), error = function(e) x)
+}
+
+# convert character date columns (excluding interval columns) to Date
+gads_fix_date_fields <- function(res, exclude_interval = TRUE, verbose = FALSE) {
+  col_names <- str_to_lower(names(res))
+  is_date_col <- str_detect(col_names, 'date')
+  if (exclude_interval) {
+    is_date_col <- is_date_col & !str_detect(col_names, 'interval')
+  }
+  is_char_col <- vapply(res, is.character, logical(1))
+  target_cols <- names(res)[is_date_col & is_char_col]
+
+  if (length(target_cols) > 0) {
+    if (verbose) cli_alert_info('Fix date fields')
+    res <- mutate(
+      res,
+      across(all_of(target_cols), gads_try_as_date)
+    )
+  }
+
+  return(res)
+}

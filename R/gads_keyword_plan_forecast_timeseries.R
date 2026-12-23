@@ -95,11 +95,7 @@ gads_keyword_plan_forecast_timeseries <- function(
   }
 
   # fix date
-  if ( any( str_detect(str_to_lower(names(res)), 'date')) ) {
-    if (verbose) cli_alert_info('Fix date fields')
-    res <- mutate(res,
-                  across(matches('date', ignore.case = TRUE) & !matches('interval', ignore.case = TRUE), as.Date))
-  }
+  res <- gads_fix_date_fields(res, exclude_interval = TRUE, verbose = verbose)
 
   # success msg
   if (verbose) cli_alert_success('Success! Loaded {nrow(res)} rows!')
