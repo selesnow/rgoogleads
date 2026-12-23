@@ -73,10 +73,7 @@ gads_get_ad_groups <- function(
     rename_with(getOption('gads.column.name.case.fun'))
 
   # fix date
-  if ( any(str_detect( str_to_lower(names(res)), 'date' )) ) {
-    res <- mutate(res,
-                  across(matches('date', ignore.case = TRUE), as.Date))
-  }
+  res <- gads_fix_date_fields(res, exclude_interval = TRUE, verbose = FALSE)
 
   # return
   return(res)

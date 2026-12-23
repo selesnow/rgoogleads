@@ -101,14 +101,7 @@ gads_get_report_helper <- function(
 
 
   # fix date
-  if ( any(str_detect(str_to_lower(names(res)), 'date')) ) {
-    if (verbose) cli_alert_info('Fix date fields')
-    try( {
-      res <- mutate(res,
-                    across(matches('date', ignore.case = TRUE) & !matches('interval', ignore.case = TRUE), as.Date))
-    },
-    silent = TRUE)
-  }
+  res <- gads_fix_date_fields(res, exclude_interval = TRUE, verbose = verbose)
 
   # fix cost
   if ( any(str_detect(str_to_lower(names(res)), 'micros')) ) {
