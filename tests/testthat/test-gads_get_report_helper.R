@@ -173,3 +173,25 @@ test_that("gads_fix_date_fields preserves date-named character columns with mixe
   expect_identical(res$date_interval, c("2025-09-01/2025-09-09", "2025-09-10/2025-09-10"))
   expect_identical(res$conversions_by_conversion_date, c(15.2, 7.5))
 })
+
+test_that("gads_get_report_helper returns empty tibble for empty searchStream batches", {
+  mock_response <- list(
+    list(
+      fieldMask = "campaign.id",
+      requestId = "test-request"
+    )
+  )
+
+  local_mocked_bindings(
+    gads_make_request = function(...) mock_response
+  )
+
+  res <- gads_get_report_helper(
+    gaql_query = "SELECT campaign.id FROM campaign",
+    customer_id = "123-456-7890",
+    verbose = FALSE
+  )
+
+  expect_s3_class(res, "tbl_df")
+  expect_identical(nrow(res), 0L)
+})

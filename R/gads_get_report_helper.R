@@ -57,6 +57,9 @@ gads_get_report_helper <- function(
   if (verbose) cli_alert_info('Parsing result')
   for ( result in out ) {
 
+    # skip empty batches returned by searchStream
+    if ( length(result$results) == 0 ) next
+
     # get parts of answer
     parts_name <- names(result$results[[1]])
 
@@ -74,6 +77,9 @@ gads_get_report_helper <- function(
     # add to result list
     res <- append(res, list(temp))
   }
+
+  # return empty tibble if all batches were empty
+  if ( length(res) == 0 ) return(tibble())
 
   # binding
   res <- bind_rows(res)
