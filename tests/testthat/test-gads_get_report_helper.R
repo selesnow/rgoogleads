@@ -195,3 +195,81 @@ test_that("gads_get_report_helper returns empty tibble for empty searchStream ba
   expect_s3_class(res, "tbl_df")
   expect_identical(nrow(res), 0L)
 })
+
+test_that("gads_get_report_helper handles shopping segments missing in first row of a batch", {
+  row_full <- list(
+    customer = list(descriptiveName = "Test"),
+    segments = list(productItemId = "123", productTypeL1 = "Shoes", productBrand = "Nike"),
+    metrics = list(impressions = "10", clicks = "2", conversions = 1, conversionsValue = 5.5, costMicros = "1000")
+  )
+  row_no_segments <- list(
+    customer = list(descriptiveName = "Test"),
+    metrics = list(impressions = "0", clicks = "0", conversions = 0, conversionsValue = 0, costMicros = "0")
+  )
+  row_full2 <- list(
+    customer = list(descriptiveName = "Test"),
+    segments = list(productItemId = "456", productTypeL1 = "Hats", productBrand = "Adidas"),
+    metrics = list(impressions = "20", clicks = "3", conversions = 2, conversionsValue = 10.5, costMicros = "2000")
+  )
+
+  mock_response <- list(
+    list(results = list(row_full)),
+    list(results = list(row_no_segments, row_full2))
+  )
+
+  local_mocked_bindings(
+    gads_make_request = function(...) mock_response
+  )
+
+  res <- gads_get_report_helper(
+    gaql_query = paste(
+      "SELECT customer.descriptive_name, segments.product_item_id,",
+      "segments.product_type_l1, segments.product_brand,",
+      "metrics.impressions, metrics.clicks, metrics.conversions,",
+      "metrics.conversions_value, metrics.cost_micros",
+      "FROM shopping_performance_view"
+    ),
+    customer_id = "123-456-7890",
+    verbose = FALSE
+  )
+
+  expect_setequal(
+    names(res),
+    c(
+      "customer_descriptive_name", "product_item_id", "product_type_l_1", "product_brand",
+      "impressions", "clicks", "conversions", "conversions_value", "cost"
+    )
+  )
+  expect_identical(nrow(res), 3L)
+  expect_identical(res$product_item_id, c("123", NA_character_, "456"))
+  expect_identical(res$product_type_l_1, c("Shoes", NA_character_, "Hats"))
+  expect_identical(res$product_brand, c("Nike", NA_character_, "Adidas"))
+  expect_identical(res$impressions, c(10, 0, 20))
+})
+
+test_that("gads_get_report_helper parses segments present only in later rows of a batch", {
+  row_no_segments <- list(
+    customer = list(descriptiveName = "Test"),
+    metrics = list(impressions = "0", clicks = "0")
+  )
+  row_full <- list(
+    customer = list(descriptiveName = "Test"),
+    segments = list(productItemId = "456", productBrand = "Adidas"),
+    metrics = list(impressions = "20", clicks = "3")
+  )
+
+  local_mocked_bindings(
+    gads_make_request = function(...) list(list(results = list(row_no_segments, row_full)))
+  )
+
+  res <- gads_get_report_helper(
+    gaql_query = "SELECT customer.descriptive_name, segments.product_item_id, segments.product_brand, metrics.impressions, metrics.clicks FROM shopping_performance_view",
+    customer_id = "123-456-7890",
+    verbose = FALSE
+  )
+
+  expect_identical(nrow(res), 2L)
+  expect_identical(res$product_item_id, c(NA_character_, "456"))
+  expect_identical(res$product_brand, c(NA_character_, "Adidas"))
+  expect_identical(res$impressions, c(0, 20))
+})

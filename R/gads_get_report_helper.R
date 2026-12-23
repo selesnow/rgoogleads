@@ -60,17 +60,18 @@ gads_get_report_helper <- function(
     # skip empty batches returned by searchStream
     if ( length(result$results) == 0 ) next
 
-    # get parts of answer
-    parts_name <- names(result$results[[1]])
+    # get union of parts across all rows of the batch
+    parts_name <- unique(unlist(lapply(result$results, names), use.names = FALSE))
 
     # start unnesting - top level
     temp <- tibble(data = result$results) %>%
             unnest_wider('data')
 
-      # unnest all parts
-      for ( part in parts_name ) {
+      # unnest all list columns
+      for ( part in intersect(parts_name, names(temp)) ) {
 
-        temp <- unnest_wider(temp, col = part, names_sep = '_')
+        if (!is.list(temp[[part]])) next
+        temp <- unnest_wider(temp, col = all_of(part), names_sep = '_')
 
       }
 
@@ -84,13 +85,17 @@ gads_get_report_helper <- function(
   # binding
   res <- bind_rows(res)
 
-  # detect other list columns
-  list_col <- sapply(res, class)[sapply(res, class, USE.NAMES = F) == "list"]
+  # unnest any remaining list columns (including nested messages)
+  repeat {
 
-  # unnesting each list column
-  for ( col in names(list_col) ) {
+    list_col <- names(res)[vapply(res, is.list, logical(1))]
+    if (length(list_col) == 0) break
 
-    res <- unnest_wider(res, col, names_sep = "_")
+    for ( col in list_col ) {
+
+      res <- unnest_wider(res, col = all_of(col), names_sep = "_")
+
+    }
 
   }
 
