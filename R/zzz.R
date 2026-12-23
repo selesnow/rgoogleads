@@ -9,15 +9,15 @@
   # where function
   utils::globalVariables("where")
 
-  ## adwords developer token
+  ## legacy developer token (tokens were sunset on 2026-09-09 and are optional)
   if ( Sys.getenv("GADS_DEVELOPER_TOKEN") != "" ) {
 
     developer_token <- Sys.getenv("GADS_DEVELOPER_TOKEN")
-    cli_alert_info('Set developer token from environt variables')
+    cli_alert_info('Set developer token from environment variables')
 
   } else {
 
-    developer_token <- 'EBkkx-znu2cZcEY7e74smg'
+    developer_token <- NULL
 
   }
 
@@ -59,7 +59,7 @@
   # options
   op <- options()
   op.gads <- list(gads.developer.token      = developer_token,
-                  gads.api.version          = "v25",
+                  gads.api.version          = "v26",
                   gads.login.customer.id    = login_customer_id,
                   gads.customer.id          = customer_id,
                   gads.multi.account.verbos = FALSE,

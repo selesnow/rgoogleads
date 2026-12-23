@@ -58,8 +58,7 @@ gads_keyword_plan_forecast_timeseries <- function(
   ans <- request_retry(
     out,
     encode = "multipart",
-    add_headers(`developer-token`= gads_developer_token(),
-                `login-customer-id` = login_customer_id)
+    add_headers(.headers = gads_request_headers(login_customer_id))
   )
 
   # request id

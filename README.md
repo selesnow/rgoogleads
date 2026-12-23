@@ -21,7 +21,7 @@ status](https://www.r-pkg.org/badges/version-ago/rgoogleads)](https://CRAN.R-pro
     + [Authorization process](#authorization-process)
     + [Key points](#key-points)
     + [Use own OAuth client](#use-own-oauth-client)
-+ [Obtain Own Developer Token and create own OAuth client](#obtain-own-developer-token-and-create-own-oauth-client)
++ [Create own OAuth client](#create-own-oauth-client)
 + [Example of use rgoogleads](#example-of-use-rgoogleads)
 + [Package help](#package-help)
 + [Package chage log, news and updates](#package-chage-log-news-and-updates)
@@ -116,12 +116,15 @@ gads_auth_configure(path = 'D:/ga_auth/app.json')
 gads_auth('me@gmail.com')
 ```
 
-## Obtain Own Developer Token and create own OAuth client
+## Create own OAuth client
 
-For obtain own developer token and OAuth client read the following documentation:
+Google Ads API access is managed in the Google Cloud project that owns your OAuth client credentials. Developer tokens were sunset on September 9, 2026 and are no longer required; the package no longer sends a developer token unless you explicitly configure one for backward compatibility.
 
-* [Obtain Your Developer Token](https://developers.google.com/google-ads/api/docs/get-started/dev-token)
+Read the following documentation:
+
 * [Configure a Google API Console Project for the Google Ads API](https://developers.google.com/google-ads/api/docs/get-started/oauth-cloud-project)
+* [Google Ads API access levels](https://developers.google.com/google-ads/api/docs/api-policy/access-levels)
+* [Developer token sunset](https://developers.google.com/google-ads/api/docs/api-policy/developer-token)
 
 ## Example of use rgoogleads
 
@@ -130,8 +133,8 @@ library(rgoogleads)
 
 # set own oauth app
 gads_auth_configure(path = 'C:/auth/app.json')
-# set your developer token if needed, or use default developer token
-gads_auth(email = 'me@gmail.com', developer_token = "own developer token")
+# authorize
+gads_auth(email = 'me@gmail.com')
 
 # get list of accessible accounts
 my_accounts <- gads_get_accessible_customers()

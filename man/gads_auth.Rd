@@ -22,7 +22,7 @@ gads_auth(
 
 \item{use_oob}{Whether to prefer "out of band" authentication.}
 
-\item{developer_token}{Your Google Ads Developer Token.}
+\item{developer_token}{Optional legacy Google Ads developer token. Developer tokens were sunset on September 9, 2026 and are no longer required by the Google Ads API; API access is now determined by the Google Cloud project that owns your OAuth credentials. The package sends a token only if you explicitly provide one.}
 
 \item{token}{A token with class \link[httr:Token-class]{Token2.0} or an object of}
 }
@@ -94,13 +94,6 @@ gads_auth(email = "yourname@example.com")
 ## force a menu where you can choose from existing tokens or
 ## choose to get a new one
 gads_auth(email = NA)
-
-## -----------------------
-## use own developer token
-gads_auth(
-    email = "yourname@example.com",
-    developer_token = "your developer token"
-)
 
 ## -----------------------
 ## use own OAuth client app

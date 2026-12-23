@@ -83,7 +83,7 @@ gads_get_metadata <- function(
   ans <- request_retry(
     out,
     encode = "json",
-    add_headers(`developer-token`= gads_developer_token())
+    add_headers(.headers = gads_request_headers())
   )
 
   # request id

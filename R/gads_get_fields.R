@@ -29,7 +29,7 @@ gads_get_fields <- function(
   # send request
   ans <- request_retry(
     out,
-    add_headers(`developer-token`= gads_developer_token())
+    add_headers(.headers = gads_request_headers())
   )
 
   # get result

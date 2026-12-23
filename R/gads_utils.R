@@ -86,6 +86,22 @@ gads_make_query <- function(
 }
 
 
+# build request headers for Google Ads API calls
+gads_request_headers <- function(login_customer_id = NULL) {
+  headers <- character()
+
+  dev_token <- gads_developer_token()
+  if (!is.null(dev_token) && length(dev_token) == 1L && !is.na(dev_token) && nzchar(dev_token)) {
+    headers <- c(headers, `developer-token` = dev_token)
+  }
+
+  if (!is.null(login_customer_id) && length(login_customer_id) == 1L && !is.na(login_customer_id) && nzchar(login_customer_id)) {
+    headers <- c(headers, `login-customer-id` = login_customer_id)
+  }
+
+  headers
+}
+
 # make request
 gads_make_request <- function(
     http_method       = "POST",
@@ -110,10 +126,7 @@ gads_make_request <- function(
   ans <- request_retry(
     out,
     encode = 'json',
-    add_headers(
-      `developer-token`= gads_developer_token(),
-      `login-customer-id` = login_customer_id
-      )
+    add_headers(.headers = gads_request_headers(login_customer_id))
   )
 
   # --------------

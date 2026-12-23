@@ -38,7 +38,7 @@ secret, in one of the forms supported for the \code{txt} argument of
 
 \item{api_key}{API key.}
 
-\item{developer_token}{Your Google Ads Developer Token.}
+\item{developer_token}{Optional legacy Google Ads developer token. Developer tokens were sunset on September 9, 2026 and are no longer required by the Google Ads API; API access is now determined by the Google Cloud project that owns your OAuth credentials. The package sends a token only if you explicitly provide one.}
 
 \item{app}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}} Replaced by the \code{client}
 argument.}
@@ -68,6 +68,9 @@ are used.
 
 \code{gads_oauth_client()} and \code{gads_api_key()} retrieve the
 currently configured OAuth client and API key, respectively.
+
+Developer tokens were sunset on September 9, 2026 and are no longer required.
+Returns a token only when one was explicitly configured for backward compatibility.
 }
 \examples{
 \dontrun{
@@ -97,10 +100,6 @@ if (require(httr)) {
 
   # confirm the changes
   gads_oauth_app()
-
-  # use own developer token
-  gads_auth_configure(developer_token = 'Your developer token')
-
 }
 
 # restore original auth config

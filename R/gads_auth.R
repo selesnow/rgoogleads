@@ -23,7 +23,7 @@ gargle_lookup_table <- list(
 #' @param path Path to JSON file with identifying the service account
 #' @param cache Specifies the OAuth token cache.
 #' @param use_oob Whether to prefer "out of band" authentication.
-#' @param developer_token Your Google Ads Developer Token.
+#' @param developer_token Optional legacy Google Ads developer token. Developer tokens were sunset on September 9, 2026 and are no longer required by the Google Ads API; API access is now determined by the Google Cloud project that owns your OAuth credentials. The package sends a token only if you explicitly provide one.
 #' @param token A token with class \link[httr:Token-class]{Token2.0} or an object of
 #' @eval gargle:::PREFIX_auth_description(gargle_lookup_table)
 #' @eval gargle:::PREFIX_auth_details(gargle_lookup_table)
@@ -47,13 +47,6 @@ gargle_lookup_table <- list(
 #' gads_auth(email = NA)
 #'
 #' ## -----------------------
-#' ## use own developer token
-#' gads_auth(
-#'     email = "yourname@example.com",
-#'     developer_token = "your developer token"
-#' )
-#'
-#' ## -----------------------
 #' ## use own OAuth client app
 #' gads_auth_configure(
 #'     path = "path/to/your/oauth_client.json"
@@ -69,12 +62,23 @@ gads_auth <- function(
   developer_token = getOption('gads.developer.token'),
   token           = NULL) {
 
+  if (!missing(developer_token) && !is.null(developer_token)) {
+    lifecycle::deprecate_warn(
+      "0.16.0",
+      "gads_auth(developer_token)",
+      details = paste(
+        "Google Ads developer tokens were sunset on September 9, 2026 and are no longer required.",
+        "API access is determined by the Google Cloud project that owns your OAuth credentials."
+      )
+    )
+  }
+
   # check default app
   app <- gads_oauth_app() %||% gads_default_ouath_app()
 
-  # check link between app_secret and developer token
-  if ( app$secret == "302158242268-eqkksdns6gbdl7qf0v59639pder9knql.apps.googleusercontent.com" & developer_token != "EBkkx-znu2cZcEY7e74smg" ) {
-    gads_abort("You can`t use default oauth app with own developer token, please create default app and set it by gads_auth_configure()")
+  user_params <- NULL
+  if (!is.null(developer_token) && length(developer_token) == 1L && !is.na(developer_token) && nzchar(developer_token)) {
+    user_params <- list(developer_token = developer_token)
   }
 
   cred <- gargle::token_fetch(
@@ -86,7 +90,7 @@ gads_auth <- function(
     cache   = cache,
     use_oob = use_oob,
     token   = token,
-    user_params = list(developer_token = developer_token)
+    user_params = user_params
   )
 
   if (!inherits(cred, "Token2.0")) {
@@ -148,7 +152,7 @@ gads_has_token <- function() {
 #' @eval gargle:::PREFIX_auth_configure_description(gargle_lookup_table)
 #' @eval gargle:::PREFIX_auth_configure_params()
 #' @eval gargle:::PREFIX_auth_configure_return(gargle_lookup_table)
-#' @param developer_token Your Google Ads Developer Token.
+#' @param developer_token Optional legacy Google Ads developer token. Developer tokens were sunset on September 9, 2026 and are no longer required by the Google Ads API; API access is now determined by the Google Cloud project that owns your OAuth credentials. The package sends a token only if you explicitly provide one.
 #'
 #' @family auth functions
 #' @export
@@ -180,10 +184,6 @@ gads_has_token <- function() {
 #'
 #'   # confirm the changes
 #'   gads_oauth_app()
-#'
-#'   # use own developer token
-#'   gads_auth_configure(developer_token = 'Your developer token')
-#'
 #' }
 #'
 #' # restore original auth config
@@ -217,6 +217,14 @@ gads_auth_configure <- function(client, path, api_key, developer_token, app = li
   }
 
   if (!missing(developer_token)) {
+    lifecycle::deprecate_warn(
+      "0.16.0",
+      "gads_auth_configure(developer_token)",
+      details = paste(
+        "Google Ads developer tokens were sunset on September 9, 2026 and are no longer required.",
+        "API access is determined by the Google Cloud project that owns your OAuth credentials."
+      )
+    )
     options('gads.developer.token' = developer_token)
   }
 
@@ -302,6 +310,11 @@ quote_if_no_color <- function(x, quote = "'") {
 #' @rdname gads_auth_configure
 gads_api_key <- function() .auth$api_key
 
+#' Get the legacy Google Ads developer token
+#'
+#' Developer tokens were sunset on September 9, 2026 and are no longer required.
+#' Returns a token only when one was explicitly configured for backward compatibility.
+#'
 #' @export
 #' @rdname gads_auth_configure
 gads_developer_token <- function() {

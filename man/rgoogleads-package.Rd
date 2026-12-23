@@ -28,8 +28,8 @@ library(rgoogleads)
 
 # set own oauth app
 gads_auth_configure(path = 'C:/auth/app.json')
-# set your developer token if needed, or use default developer token
-gads_auth(email = 'me@gmail.com', developer_token = "own developer token")
+# authorize using your OAuth client
+gads_auth(email = 'me@gmail.com')
 
 # get list of accessible accounts
 my_accounts <- gads_get_accessible_customers()
@@ -61,7 +61,7 @@ ad_group_report <- gads_get_report(
 \itemize{
 \item \href{https://www.youtube.com/playlist?list=PLD2LDq8edf4qprTxRcflDwV9IvStiChHi}{YouTube lessons playlist}
 \item \href{https://developers.google.com/google-ads/api/docs/start}{Oficial Google Ads API documantation}
-\item \href{https://developers.google.com/google-ads/api/fields/v25/overview_query_builder}{Google Ads Query Builder}
+\item \href{https://developers.google.com/google-ads/api/fields/v26/overview_query_builder}{Google Ads Query Builder}
 \item \href{https://selesnow.github.io/rgoogleads/docs/}{rgoogleads home page}
 }
 }

@@ -39,7 +39,7 @@ Now let's look at the benefits of switching to the new rgoogleads package:
 
 * `rgoogleads` is used to work with Google Ads API v8 (released on 09.06.2021); `RAdwords` is used to work with Google AdWords API v201809. Google AdWords API will sunset on 27.04.2022;
 * `rgoogleads` uses the gargle package for authorization, which gives much more flexibility than the `RAdwords` authorization process;
-* `rgoogleads` has an embedded Google Ads developer token and an OAuth client for authorization. This will save most users from having to request basic access to the Google Ads API from Google support and wasting time creating a project and OAuth client in the Google Cloud Console;
+* `rgoogleads` has an embedded OAuth client for authorization. Google Ads API access is managed in the Google Cloud project that owns your OAuth credentials; developer tokens were sunset on September 9, 2026 and are no longer required;
 * most `rgoogleads` functions have a cl argument, which allows for multi-threaded data import;
 * unlike `RAdwords`, `rgoogleads` has a list and account hierarchy import function;
 * `rgoogleads` has separate functions to import the main objects of the advertising accounts, such as advertising campaigns, ad groups, keywords, and ads;
@@ -53,7 +53,7 @@ Now let's look at the benefits of switching to the new rgoogleads package:
 
 Fortunately, there are few key differences between the old and new APIs, and the migration process isn’t that difficult. Let me enumerate the key points of the migration below.
 
-* no need to change auto-ionization data; the developer token, ID, and client secret OAuth can also be used for a new Google Ads API;
+* no need to change authorization data; your OAuth client credentials can also be used for the new Google Ads API;
 * The AdWords API reporting is a separate service, while Google Ads API reporting is part of the same service. All you need to do is include the necessary metrics fields in your reports;
 * In AdWords API, there were report types such as CAMPAINGN_PERFORMANCE_REPORT. The Google Ads API doesn't have them; instead of report types, it consists of a vast number of resources;
 * AdWords API and Google Ads API have different API response formats;
