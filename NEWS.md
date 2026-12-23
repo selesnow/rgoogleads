@@ -2,6 +2,7 @@
 * Пакет переведён на работу с Google Ads API v26 (включая минорные обновления v26.1–v26.3).
 * Обновлены все ссылки на документацию Google Ads API до версии v26.
 * Учтён закат developer token (9 сентября 2026): токен больше не обязателен и не отправляется по умолчанию, встроенный developer token удалён. Доступ к API теперь определяется Google Cloud проектом, которому принадлежат OAuth-учётные данные. Если токен явно задан через переменную окружения `GADS_DEVELOPER_TOKEN` или аргумент `developer_token`, он по-прежнему отправляется для обратной совместимости.
+* Исправлено превращение числовых метрик с `date` в имени (например, `metrics.conversions_by_conversion_date` и `metrics.all_conversions_by_conversion_date`) в `Date`: даты теперь конвертируются только в character-колонках (#25, #34, PR #35).
 * Аргумент `developer_token` в функциях `gads_auth()` и `gads_auth_configure()` помечен как устаревший.
 * Исправлен разбор ответа `searchStream`, когда в разных батчах набор частей ответа отличается: устранена ошибка `unnest_wider()` с дублирующимися именами колонок (`segments_*`), возникавшая, например, в `shopping_performance_view` (#31).
 * `gads_keyword_plan_historical_metrics()` переведена на `KeywordPlanIdeaService.GenerateKeywordHistoricalMetrics` (удалённый `KeywordPlanService.GenerateHistoricalMetrics` больше не используется); добавлена колонка `close_variants`, исправлено сопоставление метрик с сохранённым планом ключевых слов (#29).

@@ -247,6 +247,58 @@ test_that("gads_get_report_helper handles shopping segments missing in first row
   expect_identical(res$impressions, c(10, 0, 20))
 })
 
+test_that("gads_get_report_helper keeps issue #25 conversion date metrics numeric", {
+  mock_response <- list(
+    list(
+      results = list(
+        list(
+          customer = list(id = "1234567890", descriptiveName = "Test"),
+          campaign = list(id = "111", name = "Campaign", advertisingChannelType = "SEARCH"),
+          segments = list(date = "2023-01-01", conversionActionName = "Purchase"),
+          metrics = list(
+            allConversions = 10,
+            allConversionsByConversionDate = 9.5,
+            conversions = 8,
+            conversionsByConversionDate = 7.5,
+            viewThroughConversions = 1
+          )
+        )
+      )
+    )
+  )
+
+  local_mocked_bindings(
+    gads_make_request = function(...) mock_response
+  )
+
+  res <- gads_get_report_helper(
+    gaql_query = paste(
+      "SELECT segments.date, customer.id, customer.descriptive_name, campaign.id,",
+      "campaign.name, campaign.advertising_channel_type, segments.conversion_action_name,",
+      "metrics.all_conversions, metrics.all_conversions_by_conversion_date,",
+      "metrics.conversions, metrics.conversions_by_conversion_date,",
+      "metrics.view_through_conversions FROM campaign"
+    ),
+    customer_id = "123-456-7890",
+    verbose = FALSE
+  )
+
+  expect_s3_class(res$date, "Date")
+  expect_identical(res$date, as.Date("2023-01-01"))
+  expect_identical(res$conversion_action_name, "Purchase")
+
+  expect_true(is.numeric(res$all_conversions))
+  expect_true(is.numeric(res$all_conversions_by_conversion_date))
+  expect_true(is.numeric(res$conversions))
+  expect_true(is.numeric(res$conversions_by_conversion_date))
+  expect_true(is.numeric(res$view_through_conversions))
+
+  expect_identical(res$all_conversions, 10)
+  expect_identical(res$all_conversions_by_conversion_date, 9.5)
+  expect_identical(res$conversions, 8)
+  expect_identical(res$conversions_by_conversion_date, 7.5)
+})
+
 test_that("gads_get_report_helper parses segments present only in later rows of a batch", {
   row_no_segments <- list(
     customer = list(descriptiveName = "Test"),
