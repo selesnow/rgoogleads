@@ -4,6 +4,10 @@
 * Учтён закат developer token (9 сентября 2026): токен больше не обязателен и не отправляется по умолчанию, встроенный developer token удалён. Доступ к API теперь определяется Google Cloud проектом, которому принадлежат OAuth-учётные данные. Если токен явно задан через переменную окружения `GADS_DEVELOPER_TOKEN` или аргумент `developer_token`, он по-прежнему отправляется для обратной совместимости.
 * Аргумент `developer_token` в функциях `gads_auth()` и `gads_auth_configure()` помечен как устаревший.
 * Исправлен разбор ответа `searchStream`, когда в разных батчах набор частей ответа отличается: устранена ошибка `unnest_wider()` с дублирующимися именами колонок (`segments_*`), возникавшая, например, в `shopping_performance_view` (#31).
+* `gads_keyword_plan_historical_metrics()` переведена на `KeywordPlanIdeaService.GenerateKeywordHistoricalMetrics` (удалённый `KeywordPlanService.GenerateHistoricalMetrics` больше не используется); добавлена колонка `close_variants`, исправлено сопоставление метрик с сохранённым планом ключевых слов (#29).
+* `gads_keyword_plan_forecast_metrics()` переведена на `KeywordPlanIdeaService.GenerateKeywordForecastMetrics`. Google Ads API v26 возвращает только прогноз на уровне кампании (`campaign_forecast`); `ad_group_forecast` и `keyword_forecast` теперь возвращаются пустыми tibble, так как API больше не отдаёт разбивку по группам объявлений и ключевым словам.
+* `gads_keyword_plan_forecast_timeseries()` переведена на недельные вызовы `GenerateKeywordForecastMetrics` (в API v26 нет отдельного метода временного ряда); добавлен аргумент `weeks` для ограничения числа прогнозных недель.
+* Добавлен регрессионный тест на совместимость обработчика ошибок `gads_check_errors2()` с аргументом `call` из `gargle` (#29).
 
 # rgoogleads 0.15.0
 * Пакет переведён на работу с Google Ads API v25.

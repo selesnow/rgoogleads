@@ -21,7 +21,10 @@ gads_keyword_plan_forecast_metrics(
 \item{verbose}{Console log output}
 }
 \value{
-tibble with keyword plan historical metrics
+list with keyword plan forecast metrics. Google Ads API v26 returns
+only \code{campaign_forecast}; \code{ad_group_forecast} and
+\code{keyword_forecast} are returned as empty tibbles because the API no
+longer provides ad group and keyword level forecasts.
 }
 \description{
 Returns the requested Keyword Plan forecasts.
@@ -40,10 +43,13 @@ plan_data <- gads_get_report(
   fields = c('keyword_plan.id')
 )
 
-# get keyword historical data
-historical_plan_data <- gads_keyword_plan_forecast_metrics(
+# get keyword forecast data
+forecast_plan_data <- gads_keyword_plan_forecast_metrics(
  keyword_plan_id = plan_data$keyword_plan_id[1]#'
 )
+
+# forecast data
+forecast <- forecast_plan_data$campaign_forecast
 
 }
 }

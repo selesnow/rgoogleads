@@ -8,7 +8,8 @@ gads_keyword_plan_forecast_timeseries(
   keyword_plan_id,
   customer_id = getOption("gads.customer.id"),
   login_customer_id = getOption("gads.login.customer.id"),
-  verbose = TRUE
+  verbose = TRUE,
+  weeks = 52L
 )
 }
 \arguments{
@@ -19,12 +20,18 @@ gads_keyword_plan_forecast_timeseries(
 \item{login_customer_id}{Google Ads manager customer id}
 
 \item{verbose}{Console log output}
+
+\item{weeks}{Number of future weeks to forecast, from 1 to 52.}
 }
 \value{
-tibble with keyword plan historical metrics
+tibble with weekly keyword plan forecast metrics
 }
 \description{
-Returns a forecast in the form of a time series for the Keyword Plan over the next 52 weeks.
+Google Ads API v26 has no native keyword plan forecast time series method,
+so the package requests a separate weekly forecast for each week using
+\code{KeywordPlanIdeaService.GenerateKeywordForecastMetrics}. This may take
+some time and consume API quota. Use \code{weeks} to limit the number of
+forecast weeks.
 }
 \examples{
 \dontrun{
@@ -40,8 +47,8 @@ plan_data <- gads_get_report(
   fields = c('keyword_plan.id')
 )
 
-# get keyword historical data
-historical_plan_data <- gads_keyword_plan_forecast_timeseries(
+# get keyword forecast time series
+forecast_plan_data <- gads_keyword_plan_forecast_timeseries(
  keyword_plan_id = plan_data$keyword_plan_id[1]#'
 )
 

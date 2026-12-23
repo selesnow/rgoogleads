@@ -45,72 +45,42 @@ gads_keyword_plan_historical_metrics <- function(
 
   # info
   if (verbose) cli_alert_info(c('Loading data: ', str_replace(customer_id, '(\\d{3})(\\d{3})(\\d{4})', '\\1-\\2-\\3')))
+  if (verbose) cli_alert_info('Load keyword plan data')
 
-  # info
-  if (verbose) cli_alert_info('Send query')
+  plan <- gads_kp_get_plan(keyword_plan_id, customer_id, login_customer_id, verbose)
 
-  # build query
-  out <- request_build(
-    method   = "POST",
-    path     = str_glue('{options("gads.api.version")}/customers/{customer_id}/keywordPlans/{keyword_plan_id}:generateHistoricalMetrics'),
-    token    = gads_token(),
-    base_url = getOption('gads.base.url')
-  )
-
-  # send request
-  ans <- request_retry(
-    out,
-    encode = "multipart",
-    add_headers(.headers = gads_request_headers(login_customer_id))
-  )
-
-  # request id
-  rq_ids <- headers(ans)$`request-id`
-  rgoogleads$last_request_id <- rq_ids
-
-  # info
-  if (verbose) cli_alert_info('Get response')
-
-  # pars result
-  data <- response_process(ans, error_message = gads_check_errors2)
-
-  # info
-  if (verbose) cli_alert_info('Parsing result')
-
-  # main data
-  res <- tibble(data = data$metrics) %>%
-    unnest_wider('data') %>%
-    unnest_wider('keywordMetrics') %>%
-    select(-'monthlySearchVolumes') %>%
-    relocate('searchQuery', .before = everything()) %>%
-    rename_with(getOption('gads.column.name.case.fun'))
-
-  # fix cost
-  if ( any(  str_detect(str_to_lower(names(res) ), 'micros')) ) {
-
-    if (verbose) cli_alert_info('Fix cost fields')
-
-    res <- mutate(res,
-                  across(matches('micros', ignore.case = TRUE), function(x) round(as.numeric(x) / 1000000, 2 )) ) %>%
-      rename_with(gads_fix_names_regexp, matches('micros', ignore.case = TRUE), regexp = "\\_micros|micros")
-
+  keywords <- gads_kp_keywords(plan)
+  if (length(keywords) == 0) {
+    if (verbose) cli_alert_warning("Keyword plan {keyword_plan_id} has no keywords.")
+    return(list(main_data = tibble(), historical_data = tibble()))
   }
 
-  # historical data
-  historical <- tibble(data = data$metrics) %>%
-    unnest_wider('data') %>%
-    unnest_wider('keywordMetrics') %>%
-    select('searchQuery', 'monthlySearchVolumes') %>%
-    unnest_longer('monthlySearchVolumes') %>%
-    unnest_wider('monthlySearchVolumes')%>%
-    rename_with(getOption('gads.column.name.case.fun'))
+  if (verbose) cli_alert_info('Send query')
+
+  chunks <- split(keywords, ceiling(seq_along(keywords) / 10000))
+
+  responses <- lapply(chunks, function(chunk) {
+    gads_kp_request_historical(
+      keywords          = chunk,
+      plan              = plan,
+      customer_id       = customer_id,
+      login_customer_id = login_customer_id,
+      verbose           = verbose
+    )
+  })
+
+  results <- unlist(
+    lapply(responses, function(response) response$results %||% list()),
+    recursive = FALSE
+  )
+
+  if (verbose) cli_alert_info('Parsing result')
+
+  res <- gads_kp_parse_historical(list(results = results))
 
   # success msg
-  if (verbose) cli_alert_success('Success! Loaded {nrow(res)} rows!')
+  if (verbose) cli_alert_success('Success! Loaded {nrow(res$main_data)} rows!')
   if (verbose) cli_alert_info('For get data use res$main_data and res$historical_data')
-
-  # to list
-  res <- list(main_data = res, historical_data = historical)
 
   # return
   return(res)

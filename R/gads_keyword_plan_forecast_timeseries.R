@@ -1,9 +1,16 @@
 #' Returns a forecast in the form of a time series for the Keyword Plan over the next 52 weeks.
 #'
+#' Google Ads API v26 has no native keyword plan forecast time series method,
+#' so the package requests a separate weekly forecast for each week using
+#' \code{KeywordPlanIdeaService.GenerateKeywordForecastMetrics}. This may take
+#' some time and consume API quota. Use \code{weeks} to limit the number of
+#' forecast weeks.
+#'
 #' @param keyword_plan_id Keyword plan id, you can get list of your keyword plans using \code{\link{gads_get_report}} with recource keyword_plan
+#' @param weeks Number of future weeks to forecast, from 1 to 52.
 #' @inheritParams gads_get_report
 #'
-#' @return tibble with keyword plan historical metrics
+#' @return tibble with weekly keyword plan forecast metrics
 #' @export
 #' @seealso \href{https://developers.google.com/google-ads/api/docs/keyword-planning/overview?hl=en}{Keyword Planning API Documentation}
 #'
@@ -21,8 +28,8 @@
 #'   fields = c('keyword_plan.id')
 #' )
 #'
-#' # get keyword historical data
-#' historical_plan_data <- gads_keyword_plan_forecast_timeseries(
+#' # get keyword forecast time series
+#' forecast_plan_data <- gads_keyword_plan_forecast_timeseries(
 #'  keyword_plan_id = plan_data$keyword_plan_id[1]#'
 #' )
 #'
@@ -31,7 +38,8 @@ gads_keyword_plan_forecast_timeseries <- function(
   keyword_plan_id,
   customer_id       = getOption('gads.customer.id'),
   login_customer_id = getOption('gads.login.customer.id'),
-  verbose           = TRUE
+  verbose           = TRUE,
+  weeks             = 52L
 ) {
 
   # delete - in customer id
@@ -40,61 +48,58 @@ gads_keyword_plan_forecast_timeseries <- function(
   # to env
   gads_customer_id_to_env(customer_id)
 
-  # info
-  if (verbose) cli_alert_info(c('Loading data: ', str_replace(customer_id, '(\\d{3})(\\d{3})(\\d{4})', '\\1-\\2-\\3')))
-
-  # info
-  if (verbose) cli_alert_info('Send query')
-
-  # build query
-  out <- request_build(
-    method   = "POST",
-    path     = str_glue('{options("gads.api.version")}/customers/{customer_id}/keywordPlans/{keyword_plan_id}:generateForecastTimeSeries'),
-    token    = gads_token(),
-    base_url = getOption('gads.base.url')
-  )
-
-  # send request
-  ans <- request_retry(
-    out,
-    encode = "multipart",
-    add_headers(.headers = gads_request_headers(login_customer_id))
-  )
-
-  # request id
-  rq_ids <- headers(ans)$`request-id`
-  rgoogleads$last_request_id <- rq_ids
-
-  # info
-  if (verbose) cli_alert_info('Get response')
-
-  # pars result
-  data <- response_process(ans, error_message = gads_check_errors2)
-
-  # info
-  if (verbose) cli_alert_info('Parsing result')
-
-  # main data
-  res <- tibble(data = data$weeklyTimeSeriesForecasts) %>%
-         unnest_wider('data') %>%
-         unnest_longer('weeklyForecasts') %>%
-         unnest_wider('weeklyForecasts') %>%
-         unnest_wider('forecast') %>%
-         rename_with(getOption('gads.column.name.case.fun'))
-
-  # fix cost
-  if ( any( str_detect(str_to_lower(names(res)), 'micros|average') ) ) {
-
-    if (verbose) cli_alert_info('Fix cost fields')
-
-    res <- mutate(res,
-                  across(matches('micros|average', ignore.case = TRUE), function(x) round(as.numeric(x) / 1000000, 2 )) ) %>%
-           rename_with(gads_fix_names_regexp, matches('micros', ignore.case = TRUE), regexp = "\\_micros|micros")
-
+  weeks <- as.integer(weeks[1])
+  if (is.na(weeks) || weeks < 1L) {
+    gads_abort("weeks must be a positive integer.")
   }
 
-  # fix date
-  res <- gads_fix_date_fields(res, exclude_interval = TRUE, verbose = verbose)
+  # info
+  if (verbose) cli_alert_info(c('Loading data: ', str_replace(customer_id, '(\\d{3})(\\d{3})(\\d{4})', '\\1-\\2-\\3')))
+  if (verbose) cli_alert_info('Load keyword plan data')
+
+  plan <- gads_kp_get_plan(keyword_plan_id, customer_id, login_customer_id, verbose)
+  ranges <- gads_kp_week_ranges(weeks)
+
+  if (length(ranges) == 0) {
+    if (verbose) cli_alert_warning("No forecast weeks fit within the one year forecast limit.")
+    return(tibble())
+  }
+
+  if (verbose) {
+    if (length(ranges) < weeks) {
+      cli_alert_warning(
+        "Only {length(ranges)} of {weeks} weeks fit within the one year forecast limit; requesting {length(ranges)} weeks."
+      )
+    }
+    cli_alert_info('Send queries for {length(ranges)} forecast weeks')
+  }
+
+  rows <- lapply(ranges, function(period) {
+    forecast <- gads_kp_request_forecast(
+      plan              = plan,
+      forecast_period   = period,
+      customer_id       = customer_id,
+      login_customer_id = login_customer_id,
+      verbose           = FALSE
+    )
+
+    if (nrow(forecast) == 0) return(NULL)
+
+    forecast$startDate <- period$startDate
+    forecast$endDate   <- period$endDate
+    forecast
+  })
+
+  rows <- Filter(Negate(is.null), rows)
+  if (length(rows) == 0) {
+    if (verbose) cli_alert_warning('No forecast data was returned.')
+    return(tibble())
+  }
+
+  res <- bind_rows(rows) %>%
+    rename_with(getOption('gads.column.name.case.fun')) %>%
+    relocate(matches('start\\_date'), matches('end\\_date'), .before = everything()) %>%
+    gads_fix_date_fields(exclude_interval = TRUE, verbose = FALSE)
 
   # success msg
   if (verbose) cli_alert_success('Success! Loaded {nrow(res)} rows!')
