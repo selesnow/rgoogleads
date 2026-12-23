@@ -139,6 +139,136 @@ test_that("gads_keyword_plan_historical_metrics uses KeywordPlanIdeaService", {
   expect_identical(res$historical_data$search_query, c("running shoes", "running shoes"))
   expect_identical(res$historical_data$year, c(2026L, 2025L))
   expect_identical(res$historical_data$monthly_searches, c(1000, 900))
+  expect_s3_class(res$aggregate_metric_results, "tbl_df")
+  expect_identical(nrow(res$aggregate_metric_results), 0L)
+  expect_null(captured$historical$aggregateMetrics)
+  expect_null(captured$historical$historicalMetricsOptions)
+})
+
+test_that("gads_keyword_plan_historical_metrics passes aggregate and historical options", {
+  captured <- new.env(parent = emptyenv())
+  captured$historical <- NULL
+
+  hist_response <- list(
+    results = list(
+      list(
+        text = "running shoes",
+        keywordMetrics = list(
+          avgMonthlySearches = "100",
+          competition = "HIGH",
+          competitionIndex = "50",
+          lowTopOfPageBidMicros = "1000000",
+          highTopOfPageBidMicros = "2000000",
+          averageCpcMicros = "500000",
+          monthlySearchVolumes = list(
+            list(year = "2022", month = "JANUARY", monthlySearches = "10"),
+            list(year = "2022", month = "FEBRUARY", monthlySearches = "20"),
+            list(year = "2022", month = "MARCH", monthlySearches = "30")
+          )
+        )
+      )
+    ),
+    aggregateMetricResults = list(
+      deviceSearches = list(
+        list(device = "DESKTOP", searchCount = "2693749"),
+        list(device = "MOBILE", searchCount = "12669313"),
+        list(device = "TABLET", searchCount = "239938")
+      )
+    )
+  )
+
+  local_mocked_bindings(
+    gads_make_request = function(body, api_method, ...) {
+      if (grepl("googleAds:searchStream", api_method, fixed = TRUE)) {
+        if (grepl("FROM keyword_plan_campaign", body, fixed = TRUE)) {
+          return(list(list(results = kp_campaign_rows())))
+        }
+        if (grepl("FROM keyword_plan_ad_group_keyword", body, fixed = TRUE)) {
+          return(list(list(results = kp_keyword_rows())))
+        }
+      }
+      if (grepl("generateKeywordHistoricalMetrics", api_method, fixed = TRUE)) {
+        captured$historical <- jsonlite::fromJSON(body, simplifyVector = FALSE)
+        return(hist_response)
+      }
+      stop("Unexpected API method: ", api_method)
+    }
+  )
+
+  res <- gads_keyword_plan_historical_metrics(
+    keyword_plan_id = "12345",
+    customer_id = "123-456-7890",
+    login_customer_id = "999-888-7777",
+    verbose = FALSE,
+    aggregate_metric_types = "DEVICE",
+    year_month_range = c("2022-01", "2022-03"),
+    include_average_cpc = TRUE
+  )
+
+  body <- captured$historical
+  expect_identical(
+    as.character(unlist(body$aggregateMetrics$aggregateMetricTypes)),
+    "DEVICE"
+  )
+  expect_identical(body$historicalMetricsOptions$yearMonthRange$start$year, "2022")
+  expect_identical(body$historicalMetricsOptions$yearMonthRange$start$month, "JANUARY")
+  expect_identical(body$historicalMetricsOptions$yearMonthRange$end$year, "2022")
+  expect_identical(body$historicalMetricsOptions$yearMonthRange$end$month, "MARCH")
+  expect_true(body$historicalMetricsOptions$includeAverageCpc)
+
+  expect_true("average_cpc" %in% names(res$main_data))
+  expect_identical(res$main_data$average_cpc, 0.5)
+  expect_identical(nrow(res$historical_data), 3L)
+  expect_identical(res$historical_data$month, c("JANUARY", "FEBRUARY", "MARCH"))
+
+  expect_identical(names(res$aggregate_metric_results), c("device", "search_count"))
+  expect_identical(
+    setNames(res$aggregate_metric_results$search_count, res$aggregate_metric_results$device),
+    c(DESKTOP = 2693749, MOBILE = 12669313, TABLET = 239938)
+  )
+})
+
+test_that("gads_kp_request_historical validates optional arguments", {
+  plan <- list(
+    geo_target_constants = character(),
+    language_constants = character(),
+    keyword_plan_network = NULL
+  )
+
+  expect_error(
+    gads_kp_request_historical("x", plan, "123", "123", aggregate_metric_types = "INVALID"),
+    "Unsupported aggregate_metric_types"
+  )
+  expect_error(
+    gads_kp_request_historical("x", plan, "123", "123", year_month_range = c("2022-13", "2022-14")),
+    "month must be between"
+  )
+  expect_error(
+    gads_kp_request_historical("x", plan, "123", "123", year_month_range = c("2022-04", "2022-03")),
+    "start must be earlier"
+  )
+  expect_error(
+    gads_kp_request_historical("x", plan, "123", "123", include_average_cpc = NA),
+    "TRUE or FALSE"
+  )
+})
+
+test_that("gads_kp_parse_historical sums aggregate device searches across batches", {
+  res <- gads_kp_parse_historical(list(
+    results = list(),
+    aggregateMetricResults = list(
+      deviceSearches = list(
+        list(device = "MOBILE", searchCount = "100"),
+        list(device = "MOBILE", searchCount = "250"),
+        list(device = "DESKTOP", searchCount = "50")
+      )
+    )
+  ))
+
+  expect_identical(names(res$aggregate_metric_results), c("device", "search_count"))
+  counts <- setNames(res$aggregate_metric_results$search_count, res$aggregate_metric_results$device)
+  expect_identical(counts[["MOBILE"]], 350)
+  expect_identical(counts[["DESKTOP"]], 50)
 })
 
 test_that("gads_keyword_plan_historical_metrics returns empty tibbles when plan has no keywords", {

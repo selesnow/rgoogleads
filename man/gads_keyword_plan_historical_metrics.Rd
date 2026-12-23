@@ -8,7 +8,10 @@ gads_keyword_plan_historical_metrics(
   keyword_plan_id,
   customer_id = getOption("gads.customer.id"),
   login_customer_id = getOption("gads.login.customer.id"),
-  verbose = TRUE
+  verbose = TRUE,
+  aggregate_metric_types = NULL,
+  year_month_range = NULL,
+  include_average_cpc = FALSE
 )
 }
 \arguments{
@@ -19,9 +22,15 @@ gads_keyword_plan_historical_metrics(
 \item{login_customer_id}{Google Ads manager customer id}
 
 \item{verbose}{Console log output}
+
+\item{aggregate_metric_types}{Optional character vector of aggregate metric types. Currently the API supports \code{"DEVICE"} to return aggregate searches by device.}
+
+\item{year_month_range}{Optional range of months for historical metrics. Either a character vector of two \code{"YYYY-MM"} values (e.g. \code{c("2022-01", "2022-03")}) or a list with \code{start} and \code{end} elements containing \code{year} and \code{month}.}
+
+\item{include_average_cpc}{Logical, whether to include average CPC in historical metrics. Defaults to \code{FALSE}.}
 }
 \value{
-tibble with keyword plan historical metrics
+list with \code{main_data}, \code{historical_data} and \code{aggregate_metric_results} tibbles
 }
 \description{
 Returns the requested Keyword Plan historical metrics.
@@ -48,6 +57,14 @@ historical_plan_data <- gads_keyword_plan_historical_metrics(
 # main plan data
 data <- historical_plan_data$main_data
 historical_data <- historical_plan_data$historical_data
+
+# request aggregate metrics and a custom month range
+historical_plan_data <- gads_keyword_plan_historical_metrics(
+  keyword_plan_id = plan_data$keyword_plan_id[1],
+  aggregate_metric_types = "DEVICE",
+  year_month_range = c("2022-01", "2022-03")
+)
+device_data <- historical_plan_data$aggregate_metric_results
 
 }
 }

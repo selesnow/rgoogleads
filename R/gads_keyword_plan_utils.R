@@ -295,11 +295,86 @@ gads_kp_request_forecast <- function(plan, forecast_period, customer_id, login_c
   gads_kp_parse_forecast_metrics(data$campaignForecastMetrics %||% list())
 }
 
-gads_kp_request_historical <- function(keywords, plan, customer_id, login_customer_id, verbose = FALSE) {
+gads_kp_build_year_month <- function(x) {
+  if (inherits(x, "Date") || inherits(x, "POSIXt")) {
+    x <- format(as.Date(x), "%Y-%m")
+  }
+
+  if (is.character(x) && length(x) == 1L && !is.na(x) && grepl("^\\d{4}-\\d{2}$", x)) {
+    year <- substr(x, 1L, 4L)
+    month_num <- as.integer(substr(x, 6L, 7L))
+    if (is.na(month_num) || month_num < 1L || month_num > 12L) {
+      gads_abort("year_month_range month must be between 01 and 12.")
+    }
+    return(list(year = year, month = str_to_upper(month.name[month_num])))
+  }
+
+  if (is.list(x) && !is.null(x$year) && !is.null(x$month)) {
+    year <- as.character(x$year)
+    month <- str_to_upper(as.character(x$month))
+    if (!grepl("^\\d{4}$", year) || !month %in% str_to_upper(month.name)) {
+      gads_abort("year_month_range list must contain a four digit year and an English month name.")
+    }
+    return(list(year = year, month = month))
+  }
+
+  gads_abort("year_month_range must contain two values in 'YYYY-MM' format or a list with year and month.")
+}
+
+gads_kp_build_year_month_range <- function(year_month_range) {
+  if (is.character(year_month_range) && length(year_month_range) == 2L) {
+    start <- gads_kp_build_year_month(year_month_range[1])
+    end <- gads_kp_build_year_month(year_month_range[2])
+  } else if (is.list(year_month_range) && !is.null(year_month_range$start) && !is.null(year_month_range$end)) {
+    start <- gads_kp_build_year_month(year_month_range$start)
+    end <- gads_kp_build_year_month(year_month_range$end)
+  } else {
+    gads_abort("year_month_range must contain two values in 'YYYY-MM' format or a list with start and end.")
+  }
+
+  start_index <- as.integer(start$year) * 12L + match(start$month, str_to_upper(month.name))
+  end_index <- as.integer(end$year) * 12L + match(end$month, str_to_upper(month.name))
+  if (start_index > end_index) {
+    gads_abort("year_month_range start must be earlier than or equal to end.")
+  }
+
+  list(start = start, end = end)
+}
+
+gads_kp_build_aggregate_metrics <- function(aggregate_metric_types) {
+  if (!is.character(aggregate_metric_types) || length(aggregate_metric_types) == 0 || anyNA(aggregate_metric_types)) {
+    gads_abort("aggregate_metric_types must be a non-empty character vector.")
+  }
+
+  types <- unique(str_to_upper(trimws(aggregate_metric_types)))
+  types <- types[nzchar(types)]
+  if (length(types) == 0) {
+    gads_abort("aggregate_metric_types must be a non-empty character vector.")
+  }
+  if (!all(types %in% "DEVICE")) {
+    gads_abort("Unsupported aggregate_metric_types: {setdiff(types, 'DEVICE')}. Supported value is 'DEVICE'.")
+  }
+
+  list(aggregateMetricTypes = I(types))
+}
+
+gads_kp_request_historical <- function(
+  keywords,
+  plan,
+  customer_id,
+  login_customer_id,
+  verbose = FALSE,
+  aggregate_metric_types = NULL,
+  year_month_range = NULL,
+  include_average_cpc = FALSE
+) {
   if (length(plan$geo_target_constants) > 10) {
     gads_abort(
       "Keyword plan campaign has {length(plan$geo_target_constants)} geo targets, but generateKeywordHistoricalMetrics supports at most 10."
     )
+  }
+  if (!is.logical(include_average_cpc) || length(include_average_cpc) != 1L || is.na(include_average_cpc)) {
+    gads_abort("include_average_cpc must be TRUE or FALSE.")
   }
 
   body <- list(keywords = I(as.character(keywords)))
@@ -313,6 +388,20 @@ gads_kp_request_historical <- function(keywords, plan, customer_id, login_custom
   if (!is.null(plan$keyword_plan_network)) {
     body$keywordPlanNetwork <- plan$keyword_plan_network
   }
+  if (!is.null(aggregate_metric_types)) {
+    body$aggregateMetrics <- gads_kp_build_aggregate_metrics(aggregate_metric_types)
+  }
+
+  historical_options <- list()
+  if (!is.null(year_month_range)) {
+    historical_options$yearMonthRange <- gads_kp_build_year_month_range(year_month_range)
+  }
+  if (isTRUE(include_average_cpc)) {
+    historical_options$includeAverageCpc <- TRUE
+  }
+  if (length(historical_options) > 0) {
+    body$historicalMetricsOptions <- historical_options
+  }
 
   body_json <- toJSON(body, auto_unbox = TRUE, pretty = TRUE)
 
@@ -325,10 +414,33 @@ gads_kp_request_historical <- function(keywords, plan, customer_id, login_custom
   )
 }
 
+gads_kp_parse_aggregate_metric_results <- function(data) {
+  device_searches <- (data$aggregateMetricResults %||% list())$deviceSearches %||% list()
+  if (length(device_searches) == 0) return(tibble())
+
+  rows <- bind_rows(lapply(device_searches, function(item) {
+    list(
+      device      = as.character(item$device %||% NA_character_),
+      searchCount = gads_kp_as_number(item$searchCount)
+    )
+  })) %>%
+    group_by(device) %>%
+    summarise(searchCount = sum(searchCount, na.rm = TRUE), .groups = "drop") %>%
+    rename_with(getOption('gads.column.name.case.fun'))
+
+  rows
+}
+
 gads_kp_parse_historical <- function(data) {
+  aggregate_metric_results <- gads_kp_parse_aggregate_metric_results(data)
+
   results <- data$results %||% list()
   if (length(results) == 0) {
-    return(list(main_data = tibble(), historical_data = tibble()))
+    return(list(
+      main_data = tibble(),
+      historical_data = tibble(),
+      aggregate_metric_results = aggregate_metric_results
+    ))
   }
 
   main_rows <- lapply(results, function(item) {
@@ -381,5 +493,9 @@ gads_kp_parse_historical <- function(data) {
       rename_with(getOption('gads.column.name.case.fun'))
   }
 
-  list(main_data = main_data, historical_data = historical_data)
+  list(
+    main_data = main_data,
+    historical_data = historical_data,
+    aggregate_metric_results = aggregate_metric_results
+  )
 }
