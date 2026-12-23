@@ -140,9 +140,15 @@ gads_make_request <- function(
 
 }
 
-# safely parse character dates without failing on non-date strings
+# safely parse character dates without corrupting non-date strings
 gads_try_as_date <- function(x) {
-  tryCatch(as.Date(x), error = function(e) x)
+  parsed <- suppressWarnings(tryCatch(as.Date(x), error = function(e) NULL))
+  if (is.null(parsed)) return(x)
+
+  # convert only if every non-missing value was parsed successfully
+  if (all(is.na(parsed) == is.na(x))) return(parsed)
+
+  return(x)
 }
 
 # convert character date columns (excluding interval columns) to Date

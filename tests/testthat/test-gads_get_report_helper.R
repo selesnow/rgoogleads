@@ -151,3 +151,25 @@ test_that("gads_get_campaigns and gads_get_ad_groups keep date-named metrics as 
   expect_true(is.numeric(ad_groups$conversions_by_conversion_date))
   expect_identical(ad_groups$conversions_by_conversion_date, 7.5)
 })
+
+test_that("gads_fix_date_fields preserves date-named character columns with mixed values", {
+  data <- tibble::tibble(
+    date = c("2025-09-09", "2025-09-10"),
+    start_date_time = c("2025-09-01 00:00:00", NA_character_),
+    conversion_date_type = c("CONVERSION_DATE", "CLICK"),
+    mixed_date_label = c("2025-09-09", "not a date"),
+    date_interval = c("2025-09-01/2025-09-09", "2025-09-10/2025-09-10"),
+    conversions_by_conversion_date = c(15.2, 7.5)
+  )
+
+  res <- gads_fix_date_fields(data, exclude_interval = TRUE, verbose = FALSE)
+
+  expect_s3_class(res$date, "Date")
+  expect_identical(res$date, as.Date(c("2025-09-09", "2025-09-10")))
+  expect_s3_class(res$start_date_time, "Date")
+  expect_identical(res$start_date_time, as.Date(c("2025-09-01", NA_character_)))
+  expect_identical(res$conversion_date_type, c("CONVERSION_DATE", "CLICK"))
+  expect_identical(res$mixed_date_label, c("2025-09-09", "not a date"))
+  expect_identical(res$date_interval, c("2025-09-01/2025-09-09", "2025-09-10/2025-09-10"))
+  expect_identical(res$conversions_by_conversion_date, c(15.2, 7.5))
+})
