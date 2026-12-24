@@ -31,15 +31,15 @@ gads_get_geo_targets <- function(
   download.file(file_link, zip_file)
 
   # unzip csv file
-  file_name <- unzip(zipfile = zip_file, list = T)
-  unzip(zipfile = zip_file)
+  unzip_dir <- tempfile()
+  csv_file <- unzip(zipfile = zip_file, exdir = unzip_dir)
 
   # read file
-  data <- read.csv(file_name$Name) %>%
+  data <- read.csv(csv_file) %>%
           rename_with(getOption('gads.column.name.case.fun'))
 
   # remove temp file
-  file.remove(c(zip_file, file_name$Name))
+  unlink(c(zip_file, unzip_dir), recursive = TRUE)
 
   # success msg
   cli_alert_success('Success! Loaded {nrow(data)} rows!')
