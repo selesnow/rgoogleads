@@ -59,7 +59,8 @@ gads_get_account_hierarchy <- function(
   out <- gads_make_request(
     http_method = "POST",
     body = body,
-    api_method = str_glue('customers/{manager_customer_id}/googleAds:searchStream')
+    api_method = str_glue('customers/{manager_customer_id}/googleAds:searchStream'),
+    login_customer_id = str_replace_all(login_customer_id, '-', '')
   )
 
   # parse answer
