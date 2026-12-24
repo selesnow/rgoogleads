@@ -102,7 +102,7 @@ gads_get_report_helper <- function(
   # convert metrics to numeric
   if (verbose) cli_alert_info('Convert metrics to numeric type')
   res <- mutate(res,
-                across(matches('metrics'), as.numeric)
+                across(matches('metrics'), gads_try_as_number)
   )
 
   # renaming to snale case

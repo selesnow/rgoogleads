@@ -325,3 +325,48 @@ test_that("gads_get_report_helper parses segments present only in later rows of 
   expect_identical(res$product_brand, c(NA_character_, "Adidas"))
   expect_identical(res$impressions, c(0, 20))
 })
+
+test_that("gads_get_report_helper keeps enum and string metrics", {
+  rows <- list(
+    list(metrics = list(
+      clicks = "3",
+      historicalCreativeQualityScore = "ABOVE_AVERAGE",
+      interactionEventTypes = list("CLICK"),
+      conversionLastConversionDate = "2026-12-01"
+    )),
+    list(metrics = list(
+      clicks = "5",
+      historicalCreativeQualityScore = "BELOW_AVERAGE",
+      interactionEventTypes = list("ENGAGEMENT"),
+      conversionLastConversionDate = "2026-12-02"
+    ))
+  )
+
+  local_mocked_bindings(
+    gads_make_request = function(...) list(list(results = rows))
+  )
+
+  res <- gads_get_report_helper(
+    gaql_query = "SELECT metrics.historical_creative_quality_score FROM keyword_view",
+    customer_id = "123-456-7890",
+    verbose = FALSE
+  )
+
+  expect_identical(res$clicks, c(3, 5))
+  expect_identical(
+    res$historical_creative_quality_score,
+    c("ABOVE_AVERAGE", "BELOW_AVERAGE")
+  )
+  expect_identical(res$interaction_event_types_1, c("CLICK", "ENGAGEMENT"))
+  expect_identical(
+    res$conversion_last_conversion_date,
+    as.Date(c("2026-12-01", "2026-12-02"))
+  )
+})
+
+test_that("gads_try_as_number converts special values of double metrics", {
+  expect_identical(
+    gads_try_as_number(c("3", "NaN", "-Infinity", NA)),
+    c(3, NaN, -Inf, NA)
+  )
+})
