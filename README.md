@@ -21,6 +21,9 @@ status](https://www.r-pkg.org/badges/version-ago/rgoogleads)](https://CRAN.R-pro
     + [Authorization process](#authorization-process)
     + [Key points](#key-points)
     + [Use own OAuth client](#use-own-oauth-client)
+    + [Service account](#service-account)
+    + [Remote servers and non-interactive sessions](#remote-servers-and-non-interactive-sessions)
+    + [Resolving ad labels and device preference](#resolving-ad-labels-and-device-preference)
 + [Create own OAuth client](#create-own-oauth-client)
 + [Example of use rgoogleads](#example-of-use-rgoogleads)
 + [Package help](#package-help)
@@ -60,7 +63,7 @@ library(rgoogleads)
 
 ## Main goal and capabilities of rgoogleads
 
-`rgoogleads` is R client for work with Google Ads API v8. Main goal of `rgoogleads` - load report data from Google Ads client account into R for analysis and visualizations.
+`rgoogleads` is R client for work with Google Ads API v26. Main goal of `rgoogleads` - load report data from Google Ads client account into R for analysis and visualizations.
 
 Capabilities of `rgoogleads`:
 
@@ -71,6 +74,7 @@ Capabilities of `rgoogleads`:
 * Loading statistics from Google Ads client account
 * Loading resource metadata, resource fields, segments and metrics
 * Loading forecast and historical metrics from Keyword Planning.
+* Generating keyword ideas from the Keyword Planner.
 
 ## Privacy Policy
 
@@ -116,6 +120,48 @@ gads_auth_configure(path = 'D:/ga_auth/app.json')
 gads_auth('me@gmail.com')
 ```
 
+### Service account
+
+You can authenticate with a Google Cloud service account JSON key:
+
+```r
+gads_auth(path = "path/to/serviceAccount.json")
+```
+
+Use only one authentication method per session. Do not call `gads_auth(email = ...)` after `gads_auth(path = ...)`: each `gads_auth()` call replaces the current credential and the second call can overwrite the service account token with a user OAuth token. The service account must have access to the required Google Ads account and the `https://www.googleapis.com/auth/adwords` scope.
+
+### Remote servers and non-interactive sessions
+
+On a remote server, RStudio Server, batch script or parallel worker R cannot open an interactive browser. Options:
+
+* use a service account with `gads_auth(path = "path/to/serviceAccount.json")`;
+* authenticate once in an environment with a browser and copy the gargle token cache to the same user profile on the server; inspect the cache path with `gads_auth_cache_path()`;
+* set the `GADS_EMAIL` environment variable, or call `gads_auth(email = "...", use_oob = TRUE)` if the out-of-band OAuth flow is available;
+* for loading several accounts use the `cl` argument of `gads_get_report()` instead of creating your own cluster with `parApply()`, so the token is prepared in the parent session first.
+
+### Resolving ad labels and device preference
+
+`ad_group_ad.labels` is a repeated resource name field in Google Ads API. `gads_get_ads()` expands it into `labels_1`, `labels_2`, ... columns containing values like `customers/1234567890/labels/178282`. The label id is the part after the last `/`; load label names with:
+
+```r
+ads <- gads_get_ads(
+  fields = c("ad_group_ad.ad.id", "ad_group_ad.labels")
+)
+
+labels <- gads_get_report(
+  resource = "label",
+  fields = c("label.id", "label.name"),
+  date_from = NULL,
+  date_to = NULL
+)
+
+# label id from resource name
+ads$label_id <- sub(".*/", "", ads$labels_1)
+ads <- merge(ads, labels, by.x = "label_id", by.y = "label_id", all.x = TRUE)
+```
+
+`ad_group_ad.ad.device_preference` is returned as `ad_device_preference`. If the API omits this field for all rows (for example, when no device preference is set for the ads), the column will not be present; this is Google Ads API behavior rather than data loss.
+
 ## Create own OAuth client
 
 Google Ads API access is managed in the Google Cloud project that owns your OAuth client credentials. Developer tokens were sunset on September 9, 2026 and are no longer required; the package no longer sends a developer token unless you explicitly configure one for backward compatibility.
@@ -158,6 +204,13 @@ ad_group_report <- gads_get_report(
   date_to     = "2021-06-17",
   where       = "ad_group.status = 'ENABLED'",
   order_by    = c("metrics.clicks DESC", "metrics.cost_micros")
+)
+
+# generate keyword ideas
+keyword_ideas <- gads_get_keyword_ideas(
+  keywords = c("running shoes", "trail shoes"),
+  language = "languageConstants/1000",
+  geo_target_constants = "geoTargetConstants/2840"
 )
 ```
 

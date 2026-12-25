@@ -10,6 +10,8 @@
 * `gads_keyword_plan_forecast_metrics()` переведена на `KeywordPlanIdeaService.GenerateKeywordForecastMetrics`. Google Ads API v26 возвращает только прогноз на уровне кампании (`campaign_forecast`); `ad_group_forecast` и `keyword_forecast` теперь возвращаются пустыми tibble, так как API больше не отдаёт разбивку по группам объявлений и ключевым словам.
 * `gads_keyword_plan_forecast_timeseries()` переведена на недельные вызовы `GenerateKeywordForecastMetrics` (в API v26 нет отдельного метода временного ряда); добавлен аргумент `weeks` для ограничения числа прогнозных недель.
 * Добавлен регрессионный тест на совместимость обработчика ошибок `gads_check_errors2()` с аргументом `call` из `gargle` (#29).
+* Добавлена функция `gads_get_keyword_ideas()` для получения идей ключевых слов через `KeywordPlanIdeaService.GenerateKeywordIdeas` с поддержкой seed-параметров (`keywords`, `url`, `site`), языка, гео-таргетов, сети, аннотаций и пагинации (#4).
+* В README добавлены разделы про авторизацию через service account, работу на удалённых серверах и сопоставление labels/device_preference для объявлений (#15, #16, #17).
 
 # rgoogleads 0.15.0
 * Пакет переведён на работу с Google Ads API v25.
