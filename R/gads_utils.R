@@ -164,6 +164,16 @@ gads_try_as_date <- function(x) {
   return(x)
 }
 
+# convert to numeric without turning enum and string metrics into NA
+gads_try_as_number <- function(x) {
+  number <- suppressWarnings(as.numeric(x))
+
+  # "NaN" is a valid value of a double metric
+  if (any(is.na(number) & !is.nan(number) & !is.na(x))) return(x)
+
+  return(number)
+}
+
 # convert character date columns (excluding interval columns) to Date
 gads_fix_date_fields <- function(res, exclude_interval = TRUE, verbose = FALSE) {
   col_names <- str_to_lower(names(res))
