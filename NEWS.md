@@ -12,6 +12,7 @@
 * Добавлен регрессионный тест на совместимость обработчика ошибок `gads_check_errors2()` с аргументом `call` из `gargle` (#29).
 * Добавлена функция `gads_get_keyword_ideas()` для получения идей ключевых слов через `KeywordPlanIdeaService.GenerateKeywordIdeas` с поддержкой seed-параметров (`keywords`, `url`, `site`), языка, гео-таргетов, сети, аннотаций и пагинации (#4).
 * В README добавлены разделы про авторизацию через service account, работу на удалённых серверах и сопоставление labels/device_preference для объявлений (#15, #16, #17).
+* Исправлены ошибки из PR #36–#40: сохранение enum/string метрик в `gads_get_report()`, передача `login_customer_id` в `gads_get_account_hierarchy()`, безопасная распаковка geo targets во временную директорию, проверка отсутствующего `customer_id` в `gads_get_report()` и вывод GAQL-запроса при `options(gads.show_gaql_query = TRUE)`.
 
 # rgoogleads 0.15.0
 * Пакет переведён на работу с Google Ads API v25.
