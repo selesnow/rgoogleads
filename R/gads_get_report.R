@@ -151,7 +151,7 @@ gads_get_report <- function(
   }
 
   # check how many accounts
-  if ( length(customer_id) == 1 ) {
+  if ( is.null(customer_id) || length(customer_id) == 1 ) {
 
     # if only one account use gads_get_report
     res <- gads_get_report_helper(

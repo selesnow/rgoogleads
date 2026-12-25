@@ -7,17 +7,18 @@ gads_get_report_helper <- function(
 ) {
 
   if (verbose) message('---------------------------')
+
+  # check login and custimer ids
+  if ( is.null(customer_id) ) {
+    gads_abort('customer_id is require argument, please set it and retry your request.')
+  }
+
   # delete _
   customer_id <- str_replace_all(customer_id, '-', '')
   login_customer_id <- str_replace_all(login_customer_id, '-', '')
 
   # manager_customer id
   login_customer_id <- ifelse(length(login_customer_id) == 0, customer_id, login_customer_id)
-
-  # check login and custimer ids
-  if ( is.null(customer_id) ) {
-    gads_abort('customer_id is require argument, please set it and retry your request.')
-  }
 
   # info
   if (verbose) cli_alert_info(c('Loading data: ', str_replace(customer_id, '(\\d{3})(\\d{3})(\\d{4})', '\\1-\\2-\\3')))
