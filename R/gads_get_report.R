@@ -124,8 +124,6 @@ gads_get_report <- function(
   # test for selectble with date fields
   selectable <- suppressMessages( gads_get_fields_cached(resource)$selectableWith )
 
-  if ( getOption('gads.show_gaql_query') ) cat("\n\nGAQL Query:\n\n", gaql_query)
-
   # where block
   if (! "segments.date" %in% selectable ) {
     date_from <- NULL
@@ -149,6 +147,8 @@ gads_get_report <- function(
       during
     )
   }
+
+  if ( getOption('gads.show_gaql_query') ) cat("\n\nGAQL Query:\n\n", gaql_query)
 
   # check how many accounts
   if ( is.null(customer_id) || length(customer_id) == 1 ) {
