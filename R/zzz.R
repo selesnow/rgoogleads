@@ -7,7 +7,7 @@
   )
 
   # where function
-  utils::globalVariables("where")
+  utils::globalVariables(c("where", "device", "searchCount"))
 
   ## legacy developer token (tokens were sunset on 2026-09-09 and are optional)
   if ( Sys.getenv("GADS_DEVELOPER_TOKEN") != "" ) {

@@ -23,6 +23,7 @@ Imports:
     rlang,
     dplyr (>= 1.0.0),
     tidyr (>= 1.0.0),
+    tibble,
     jsonlite,
     snakecase,
     cli (>= 3.0.0),
