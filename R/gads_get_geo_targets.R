@@ -35,7 +35,7 @@ gads_get_geo_targets <- function(
   csv_file <- unzip(zipfile = zip_file, exdir = unzip_dir)
 
   # read file
-  data <- read.csv(csv_file) %>%
+  data <- read.csv(csv_file, na.strings = character()) %>%
           rename_with(getOption('gads.column.name.case.fun'))
 
   # remove temp file
