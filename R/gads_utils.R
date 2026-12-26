@@ -38,7 +38,7 @@ gads_make_query <- function(
     str_c('\t', .,collapse = ', \n')
 
   # check of set any period fields
-  if ( any(is.null(date_from), is.null(date_to)) & is.null(where) ) {
+  if ( any(is.null(date_from), is.null(date_to)) & is.null(where) & is.na(during) ) {
     where_clause <- ""
   } else if ( !is.na(during) ) {
     where <- str_c(where, collapse = " \nAND ")
