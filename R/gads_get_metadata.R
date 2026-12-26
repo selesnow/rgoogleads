@@ -44,7 +44,7 @@ gads_get_metadata <- function(
 
   # check category
   category <- toupper(category)
-  match.arg(category)
+  category <- match.arg(category)
 
   # --------------
   # compose query
