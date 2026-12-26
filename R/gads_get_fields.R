@@ -32,12 +32,12 @@ gads_get_fields <- function(
     add_headers(.headers = gads_request_headers())
   )
 
-  # get result
-  rawres <- response_process(ans, error_message = gads_check_errors2)
-
   # rq id
   rq_ids <- unique(ans$headers$`request-id`)
   rgoogleads$last_request_id <- rq_ids
+
+  # get result
+  rawres <- response_process(ans, error_message = gads_check_errors2)
 
   # check for error
   gads_check_errors(out = rawres, client_id = object_name, request_id = rq_ids)

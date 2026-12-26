@@ -113,6 +113,11 @@ gads_make_request <- function(
     verbose           = TRUE
   ) {
 
+  # account for error messages, not every caller sets customer_id
+  account <- str_extract(api_method, '(?<=^customers/)\\d+')
+  if ( !is.na(account) ) gads_customer_id_to_env(account)
+  on.exit(rgoogleads$customer_id <- NULL)
+
   # send query
   out <- request_build(
     method   = http_method,
@@ -128,6 +133,9 @@ gads_make_request <- function(
     encode = 'json',
     add_headers(.headers = gads_request_headers(login_customer_id))
   )
+
+  # request id for error messages, response_process() aborts on an API error
+  rgoogleads$last_request_id <- ans$headers$`request-id`
 
   # --------------
   # get answer
